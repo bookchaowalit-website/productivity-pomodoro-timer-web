@@ -1,5 +1,5 @@
 /** Shared 1200x630 social card (public/og.png, made with the `art` CLI card template). */
-export const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "Pomodoro Timer: A quiet focus and break timer for this tab. No sound, no notifications, no saved history." } as const;
+export const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "Pomodoro Timer: A quiet focus and break timer for this tab. Chime and notification when time is up. No saved history." } as const;
 
 /** Crawlers cannot fetch an image from a loopback or plain-http origin, so those builds announce no image card. */
 export function isShareableOrigin(url: string): boolean {

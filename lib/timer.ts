@@ -44,7 +44,8 @@ export function tickTimer(state: TimerState): TimerState {
  * Page state: the timer plus what to tell the person. `announcement` feeds a polite live region
  * and changes only when the mode changes (picked or at the end of a round), never on each tick.
  * `finished` names the round that just ended until the person acts again; the page shows it in
- * the tab title so someone in another tab can see that time is up (no sound, no notifications).
+ * the tab title (flashing until the tab is focused) so someone in another tab can see that time is up, and
+ * the page adds a chime and a browser notification (lib/alert.ts).
  */
 export type TimerView = { timer: TimerState; announcement: string; finished: Mode | null; endsAt: number | null };
 /**
@@ -168,6 +169,15 @@ export function cycleMarks(timer: TimerState): number {
 /** The visible line after a round ends: what finished and what is ready next. */
 export function finishedLine(view: TimerView): string {
   return view.finished ? `${MODES[view.finished].label} done — ${MODES[view.timer.mode].label} is ready` : "";
+}
+
+/** The notification for a round that just ended (title and body), or null while no round has ended. */
+export function roundEndNotice(view: TimerView): { title: string; body: string } | null {
+  if (!view.finished) return null;
+  return {
+    title: `${MODES[view.finished].label} done`,
+    body: `${MODES[view.timer.mode].label} is ready, ${clock(view.timer.remaining)}. Press Start when you are.`,
+  };
 }
 
 /** Tab title: the time left while running, a plain "time is up" after a round, else the site title. */

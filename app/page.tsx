@@ -2,8 +2,9 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { AppFoot, AppTop } from "@/components/app-shell";
+import { askForNotifications, playChime, primeChime, showRoundEndNotice } from "@/lib/alert";
 import { SITE_TITLE, SOURCE_URL } from "@/lib/site";
-import { LONG_BREAK_EVERY, MODES, clock, createSleepAwareClock, cycleMarks, finishedLine, initialView, interruptedRound, tabTitle, timerReducer, type Mode, type TimerState } from "@/lib/timer";
+import { LONG_BREAK_EVERY, MODES, clock, createSleepAwareClock, cycleMarks, finishedLine, initialView, interruptedRound, roundEndNotice, tabTitle, timerReducer, type Mode, type TimerState } from "@/lib/timer";
 
 const MODE_ORDER = Object.keys(MODES) as Mode[];
 
@@ -11,6 +12,14 @@ export default function Home() {
   const [view, dispatch] = useReducer(timerReducer, undefined, initialView);
   const { mode, remaining, active, sessions } = view.timer;
   const duration = MODES[mode].duration;
+  // Sound is on by default and kept for this visit only, like the session count: the page saves no settings.
+  // The ref mirrors the toggle for the round-end effect, which must not run again when the toggle changes.
+  const [soundOn, setSoundOn] = useState(true);
+  const soundOnRef = useRef(true);
+  // The chime needs an audio context that a user gesture (Start or the toggle) has started; made once, then reused.
+  const audio = useRef<AudioContext | null>(null);
+  // The browser asks for notification permission only once, from the first Start of this visit, never on load.
+  const askedForNotifications = useRef(false);
   // A Reset or mode pick that threw away a started round. Undo stays until the next Start (or Undo /
   // Escape): a timeout could expire before a screen-reader or keyboard user reaches the button.
   const [undoRound, setUndoRound] = useState<TimerState | null>(null);
@@ -81,6 +90,60 @@ export default function Home() {
     document.title = title;
   }, [title]);
   useEffect(() => () => { document.title = SITE_TITLE; }, []);
+
+  // A round that ends sounds the chime and shows the notification. The notice text is passed as strings so the
+  // effect runs once per round end, not on every render.
+  const { finished } = view;
+  const notice = roundEndNotice(view);
+  const noticeTitle = notice?.title ?? "";
+  const noticeBody = notice?.body ?? "";
+  useEffect(() => {
+    if (finished === null) return;
+    if (soundOnRef.current) playChime(audio.current);
+    showRoundEndNotice(noticeTitle, noticeBody, !soundOnRef.current);
+  }, [finished, noticeTitle, noticeBody]);
+
+  // A round that ends while the tab is not in front flashes the title until the person comes back to the tab, so
+  // the end is seen from another tab. A tab already in front has seen the end, so it does not flash.
+  useEffect(() => {
+    if (finished === null) return;
+    if (document.visibilityState === "visible" && document.hasFocus()) return;
+    let lit = false;
+    const flash = window.setInterval(() => {
+      lit = !lit;
+      document.title = lit ? `⏰ ${title}` : title;
+    }, 1000);
+    const stop = (event: Event) => {
+      // Leaving the tab also fires visibilitychange; only coming back (visible, or a window focus) stops the flash.
+      if (event.type === "visibilitychange" && document.visibilityState !== "visible") return;
+      window.clearInterval(flash);
+      document.title = title;
+      window.removeEventListener("focus", stop);
+      document.removeEventListener("visibilitychange", stop);
+    };
+    window.addEventListener("focus", stop);
+    document.addEventListener("visibilitychange", stop);
+    return () => {
+      window.clearInterval(flash);
+      window.removeEventListener("focus", stop);
+      document.removeEventListener("visibilitychange", stop);
+      document.title = title;
+    };
+  }, [finished, title]);
+
+  // Start is the first gesture of a visit: it readies the chime and asks for notification permission (once).
+  function startAlerts() {
+    if (soundOnRef.current) audio.current = primeChime(audio.current);
+    if (askedForNotifications.current) return;
+    askedForNotifications.current = true;
+    void askForNotifications();
+  }
+  function toggleSound(on: boolean) {
+    soundOnRef.current = on;
+    setSoundOn(on);
+    // Turning sound on is a gesture too, so the context can be readied here if Start has not done it yet.
+    if (on) audio.current = primeChime(audio.current);
+  }
 
   // The real share for the bar and aria-valuenow; the words round down, so they never say 100% while time is left.
   const progress = ((duration - remaining) * 100) / duration; // multiply first: 87/300 s is exactly 29
@@ -160,6 +223,7 @@ export default function Home() {
                 keyIntent.current = null;
                 pointerIntent.current = null;
                 setUndoRound(null);
+                if (intent === "start") startAlerts();
                 dispatch({ type: intent, now: now() });
               }}
             >
@@ -168,6 +232,10 @@ export default function Home() {
             {/* Nothing to reset while the round has not started: aria-disabled keeps focus on the button after a Reset. */}
             <button type="button" className="as-plain pt-reset" aria-disabled={ready ? "true" : undefined} onClick={() => { if (!ready) clearing({ type: "reset", now: now() }); }}>Reset</button>
           </div>
+          <label className="pt-sound">
+            <input type="checkbox" checked={soundOn} onChange={(event) => toggleSound(event.currentTarget.checked)} />
+            Chime when time is up
+          </label>
         </section>
 
         {/* Placed after the timer so that on short screens, where it sits in the page flow, it is next to Start and Reset. */}
@@ -204,8 +272,8 @@ export default function Home() {
 
 
         <p className="as-note">
-          Runs in this tab only. No sound, no notifications and no saved history: the count resets when you reload. While
-          the clock runs, the tab title shows the time left, and it says “Time is up” when a round ends.
+          Runs in this tab only and saves nothing. When time is up you hear a chime, the tab title flashes, and a
+          notification shows if you allowed it.
         </p>
       </main>
 

@@ -22,6 +22,9 @@ html, body { margin: 0; background: var(--as-bg); }
 .pt-reset[aria-disabled="true"]:hover { background: transparent; }
 .pt-actions { display: flex; justify-content: center; gap: 8px; margin-top: 20px; }
 .pt-start { min-width: 140px; font-size: 17px; }
+/* The sound toggle is a native checkbox in a label that is at least 44px tall, so the whole row is the target. */
+.pt-sound { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; color: var(--as-muted); font-size: 15px; cursor: pointer; }
+.pt-sound input { width: 20px; height: 20px; margin: 0; accent-color: var(--as-accent); }
 .pt-sessions h2 { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
 .pt-sessions p { margin: 12px 0 0; color: var(--as-muted); font-size: 14px; line-height: 1.6; }
 .pt-total { color: var(--as-fg); }
