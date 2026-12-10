@@ -30,8 +30,9 @@ One person working in one browser tab who wants a quiet interval timer for focus
 
 - Durations are fixed. There are no custom durations.
 - No session history: the completed count lives in memory and resets on reload. Nothing is stored or synced.
-- No sound, ambient audio, Web Audio, browser notifications or Service Worker. The only end-of-round signal is the tab
-  title.
+- No ambient audio, music, audio files, or Service Worker. The end-of-round signals are the tab title (flashing until
+  the tab is focused), a short generated chime (Web Audio, switchable), and a browser notification when the person has
+  allowed notifications.
 - No measured load-time claim. No product analytics: Vercel Analytics and Speed Insights were removed on 2026-11-18.
 
 The portfolio card used to claim customisable durations, session history, notifications, ambient sounds, Web Audio,

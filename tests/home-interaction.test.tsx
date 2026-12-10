@@ -469,3 +469,119 @@ describe("deferred review 2026-11-19", () => {
     expect(toast()!.previousElementSibling!.classList.contains("pt-card")).toBe(true);
   });
 });
+
+// Round-end alerts: a fake Web Audio context and Notification, so the chime and the notice can be counted.
+describe("round-end alerts", () => {
+  let tones: number;
+  let contexts: number;
+  let shown: { title: string; options: NotificationOptions }[];
+  let asked: number;
+  class FakeAudioContext {
+    state = "running";
+    currentTime = 0;
+    destination = {};
+    constructor() { contexts += 1; }
+    createOscillator() {
+      tones += 1;
+      return { type: "sine", frequency: { setValueAtTime: () => undefined }, connect: () => undefined, start: () => undefined, stop: () => undefined };
+    }
+    createGain() {
+      return { gain: { setValueAtTime: () => undefined, exponentialRampToValueAtTime: () => undefined }, connect: () => undefined };
+    }
+    resume() { return Promise.resolve(); }
+  }
+  class FakeNotification {
+    static permission: NotificationPermission = "granted";
+    static requestPermission() {
+      asked += 1;
+      FakeNotification.permission = "granted";
+      return Promise.resolve(FakeNotification.permission);
+    }
+    constructor(title: string, options: NotificationOptions) { shown.push({ title, options }); }
+    close() {}
+  }
+  const endedTitle = `Time is up: Focus done · ${SITE_TITLE}`;
+  const checkbox = () => $<HTMLInputElement>('input[type="checkbox"]');
+
+  beforeEach(() => {
+    tones = 0;
+    contexts = 0;
+    shown = [];
+    asked = 0;
+    FakeNotification.permission = "granted";
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    vi.stubGlobal("Notification", FakeNotification);
+    // The page is in front by default; the title tests below say otherwise.
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("creates no audio and asks for no permission on page load", () => {
+    expect(contexts).toBe(0);
+    expect(asked).toBe(0);
+  });
+
+  it("asks for notification permission once, from the first Start", () => {
+    FakeNotification.permission = "default";
+    press(button("Start"));
+    expect(asked).toBe(1);
+    seconds(2);
+    press(button("Pause"));
+    press(button("Resume"));
+    expect(asked).toBe(1);
+  });
+
+  it("plays the chime and shows a notice when a round ends", () => {
+    press(button("Start"));
+    expect(contexts).toBe(1);
+    seconds(25 * 60);
+    expect(tones).toBe(2);
+    expect(shown).toEqual([{ title: "Focus done", options: { body: "Short break is ready, 05:00. Press Start when you are.", tag: "pomodoro-round-end", silent: false } }]);
+  });
+
+  it("the sound toggle (on by default) turns the chime and the notice's sound off", () => {
+    expect(checkbox().checked).toBe(true);
+    press(button("Start"));
+    press(checkbox());
+    expect(checkbox().checked).toBe(false);
+    seconds(25 * 60);
+    expect(tones).toBe(0);
+    expect(shown[0].options.silent).toBe(true);
+    expect(shown).toHaveLength(1);
+  });
+
+  it("a denied permission shows no notice and still plays the chime", () => {
+    FakeNotification.permission = "denied";
+    press(button("Start"));
+    seconds(25 * 60);
+    expect(shown).toEqual([]);
+    expect(tones).toBe(2);
+    expect(document.title).toBe(endedTitle);
+  });
+
+  it("flashes the title while the tab is not in front, until it gets focus back", () => {
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    press(button("Start"));
+    seconds(25 * 60);
+    expect(document.title).toBe(endedTitle);
+    seconds(1);
+    expect(document.title).toBe(`⏰ ${endedTitle}`);
+    seconds(1);
+    expect(document.title).toBe(endedTitle);
+    seconds(1);
+    expect(document.title).toBe(`⏰ ${endedTitle}`);
+    act(() => { window.dispatchEvent(new Event("focus")); });
+    expect(document.title).toBe(endedTitle);
+    seconds(5);
+    expect(document.title).toBe(endedTitle);
+  });
+
+  it("does not flash a tab that is already in front when the round ends", () => {
+    press(button("Start"));
+    seconds(25 * 60);
+    seconds(4);
+    expect(document.title).toBe(endedTitle);
+  });
+});

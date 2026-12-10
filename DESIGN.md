@@ -43,6 +43,7 @@ clock and Start on the first screen.
 ## Do's and Don'ts
 
 - Do keep the current mode and the next action obvious.
-- Do keep the end-of-round signal to the tab title ("Time is up") and the status region.
-- Don't add sound, notifications, cloud history, analytics or productivity scores.
+- Do keep the end-of-round signal to the tab title ("Time is up"), the status region, the short chime (sound toggle on by
+  default) and a notification only after the person allowed it. Never ask for notification permission on page load.
+- Don't add ambient sound, music, cloud history, analytics or productivity scores.
 - Don't announce the ticking clock to screen readers.
