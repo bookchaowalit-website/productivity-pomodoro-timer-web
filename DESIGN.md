@@ -18,7 +18,9 @@ All colours are `--as-*` tokens on `:root` in `app/app-shell.css`, redefined for
 
 - Text `--as-fg` on `--as-bg` / `--as-surface`; secondary text `--as-muted` (4.7:1 on the page, 5.1:1 on cards).
 - The one filled button (Start / Pause / Resume) is `--as-button` with white text (4.7:1).
-- The progress fill and done session marks use `--as-accent` (4.6:1 against the track in both themes).
+- Each kind of round has its own colour, set by `data-mode` on the page: Focus `--as-red`, Short break `--as-green`,
+  Long break `--as-accent`. It colours the progress ring, the mode name, the selected mode tab and the timer card's top
+  edge (text 5.6:1 or more, ring 4.6:1 or more against its track, both themes). Done session marks use the Focus colour.
 
 ## Typography
 
@@ -27,14 +29,14 @@ not jump. No text is smaller than 12px.
 
 ## Layout
 
-One centred column (max 640px): top bar → mode segmented control → timer card (mode line, clock, progress, Start and
-Reset) → session marks → the local-only note → footer. The mode control sits above the clock, so a phone sees mode,
+One centred column (max 640px): top bar → mode segmented control → timer card (mode line, the clock inside a progress
+ring, Start and Reset) → session marks → the local-only note → footer. The mode control sits above the clock, so a phone sees mode,
 clock and Start on the first screen.
 
 ## Components
 
 - **Mode control:** `as-segmented` with Focus, Short break and Long break (`aria-pressed`).
-- **Timer card:** the clock (`role="timer"`, not live), a `role="progressbar"` with value text, Start/Pause/Resume and
+- **Timer card:** the clock (`role="timer"`, not live), a `role="progressbar"` ring (SVG, fills clockwise from 12 o'clock, no animation with reduced motion) with value text, Start/Pause/Resume and
   Reset.
 - **Session marks:** four slots with a ring or filled dot and the words Done / Next (never colour alone).
 - **Status:** a visually hidden polite live region announces mode changes and round ends only, never each tick.

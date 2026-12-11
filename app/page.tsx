@@ -202,7 +202,7 @@ export default function Home() {
     if (on) audio.current = primeChime(audio.current);
   }
 
-  // The real share for the bar and aria-valuenow; the words round down, so they never say 100% while time is left.
+  // The real share for the ring and aria-valuenow; the words round down, so they never say 100% while time is left.
   const progress = ((duration - remaining) * 100) / duration; // multiply first: 87/300 s is exactly 29
   const percentText = Math.floor(progress);
   const marks = cycleMarks(view.timer);
@@ -210,7 +210,7 @@ export default function Home() {
   const ready = !active && remaining === duration;
 
   return (
-    <div className="as pt-app">
+    <div className="as pt-app" data-mode={mode}>
       <a className="as-skip" href="#timer">Skip to timer</a>
       <AppTop name="Pomodoro" tagline="Focus and break timer" />
 
@@ -224,22 +224,30 @@ export default function Home() {
           ))}
         </div>
 
-        <section className="pt-card" aria-label={`${MODES[mode].label} timer`}>
+        <section className="pt-card pt-timer" aria-label={`${MODES[mode].label} timer`}>
           {done ? <p className="pt-done">{done}</p> : null}
           <p className="pt-mode">
             <strong>{MODES[mode].label}</strong> · {Math.round(duration / 60)} min · {active ? "running" : ready ? "ready" : "paused"}
           </p>
-          <p className="pt-clock" role="timer">{clock(remaining)}</p>
-          <div
-            className="pt-progress"
-            role="progressbar"
-            aria-label={`${MODES[mode].label} progress`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-            aria-valuetext={`${percentText}% done, ${clock(remaining)} left of ${clock(duration)}`}
-          >
-            <span style={{ width: `${progress}%` }} />
+          {/* The clock sits inside a ring that fills clockwise as the round goes. Both share one grid cell. */}
+          <div className="pt-dial">
+            <p className="pt-clock" role="timer">{clock(remaining)}</p>
+            <div
+              className="pt-progress"
+              role="progressbar"
+              aria-label={`${MODES[mode].label} progress`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              aria-valuetext={`${percentText}% done, ${clock(remaining)} left of ${clock(duration)}`}
+            >
+              <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                <circle className="pt-ring-track" cx="50" cy="50" r="46" />
+                <circle className="pt-ring-edge" cx="50" cy="50" r="46" />
+                {/* Not drawn at 0%: an empty dash still leaves a hairline at 12 o'clock in some browsers. */}
+                {progress > 0 ? <circle className="pt-ring-fill" cx="50" cy="50" r="46" pathLength={100} style={{ strokeDashoffset: 100 - progress }} /> : null}
+              </svg>
+            </div>
           </div>
           <div className="pt-actions">
             {/* The action follows the label on screen: a Pause that lands just after a tick ended the round does nothing. */}
