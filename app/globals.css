@@ -28,12 +28,22 @@ html, body { margin: 0; background: var(--as-bg); }
 .pt-sessions h2 { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
 .pt-sessions p { margin: 12px 0 0; color: var(--as-muted); font-size: 14px; line-height: 1.6; }
 .pt-total { color: var(--as-fg); }
-.pt-marks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.pt-marks li { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--as-line); border-radius: 12px; color: var(--as-muted); font-size: 14px; }
-.pt-marks li[data-done] { color: var(--as-fg); font-weight: 600; }
+/* Progress dots, deliberately plain (no border box, no hover) so they do not read as buttons. */
+.pt-marks { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pt-marks li { display: flex; }
 /* Ring uses --as-muted (5.1:1 on white, 6.9:1 dark) so an open slot stays visible at 3:1+. */
-.pt-dot { width: 14px; height: 14px; flex: none; border: 2px solid var(--as-muted); border-radius: 50%; }
+.pt-dot { width: 16px; height: 16px; flex: none; border: 2px solid var(--as-muted); border-radius: 50%; }
 .pt-marks li[data-done] .pt-dot { border-color: var(--as-accent); background: var(--as-accent); }
+.pt-clear { margin-top: 8px; }
+.pt-clear[aria-disabled="true"] { color: var(--as-muted); cursor: default; }
+.pt-clear[aria-disabled="true"]:hover { background: transparent; }
+.pt-lengths h2 { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+.pt-lengths p { margin: 12px 0 0; color: var(--as-muted); font-size: 14px; line-height: 1.6; }
+.pt-length-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.pt-length-input { display: flex; align-items: center; gap: 8px; color: var(--as-muted); font-weight: 400; }
+.pt-length-input input { min-width: 0; color: var(--as-fg); }
+.pt-length-input input:disabled { color: var(--as-muted); cursor: not-allowed; }
+.pt-length-hint { color: var(--as-muted); font-size: 13px; font-weight: 400; }
 
 @media (max-width: 760px) {
   .pt-body { gap: 12px; padding-top: 16px; }
@@ -42,7 +52,7 @@ html, body { margin: 0; background: var(--as-bg); }
 }
 @media (max-width: 360px) {
   .pt-modes button { padding: 0 6px; font-size: 14px; }
-  .pt-marks li { gap: 6px; font-size: 13px; }
+  .pt-length-grid { grid-template-columns: minmax(0, 1fr); }
 }
 /* Forced colors flatten both backgrounds to Canvas: outline the track and keep the fill in Highlight. */
 @media (forced-colors: active) {

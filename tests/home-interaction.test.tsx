@@ -27,6 +27,7 @@ beforeEach(() => {
   perf = 0;
   vi.spyOn(performance, "now").mockImplementation(() => perf);
   document.title = SITE_TITLE;
+  window.localStorage.clear(); // round lengths and the count are kept in this browser: start each test fresh
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -167,7 +168,7 @@ describe("clock changes and late pauses", () => {
     press(button("Pause"));
     expect(pressed()).toEqual(["Short break"]);
     expect(clockText()).toBe("05:00");
-    expect(host.textContent).toContain("1 focus block completed in this visit.");
+    expect(host.textContent).toContain("1 focus block completed in this browser.");
     expect(document.title).toBe(`Time is up: Focus done · ${SITE_TITLE}`);
     expect(button("Start")).toBeTruthy();
   });
@@ -179,14 +180,14 @@ describe("late Reset or mode pick", () => {
     jump(25 * 60_000 + 200);
     press(button("Long break"));
     expect(pressed()).toEqual(["Long break"]);
-    expect(host.textContent).toContain("1 focus block completed in this visit.");
+    expect(host.textContent).toContain("1 focus block completed in this browser.");
   });
 
   it("Reset after the end counts the block too", () => {
     press(button("Start"));
     jump(25 * 60_000 + 200);
     press(button("Reset"));
-    expect(host.textContent).toContain("1 focus block completed in this visit.");
+    expect(host.textContent).toContain("1 focus block completed in this browser.");
     expect(clockText()).toBe("05:00");
   });
 });
@@ -200,7 +201,7 @@ describe("end of a round", () => {
     expect(document.title).toBe(`Time is up: Focus done · ${SITE_TITLE}`);
     expect(status()).toBe("Focus finished. Short break is ready, 05:00. Press Start when you are.");
     expect(host.querySelectorAll('.pt-marks li[data-done]').length).toBe(1);
-    expect(host.textContent).toContain("1 focus block completed in this visit.");
+    expect(host.textContent).toContain("1 focus block completed in this browser.");
     seconds(60);
     expect(clockText()).toBe("05:00"); // holds until the person starts the break
     press(button("Start"));

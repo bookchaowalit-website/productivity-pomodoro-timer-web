@@ -17,7 +17,7 @@ Live: https://pomodoro-timer.bookchaowalit.com (Vercel deploys `main` through it
   notification only shows while the page is open.
 - The sound setting is not saved: it is on again after a reload.
 - No analytics: Vercel Analytics and Speed Insights were removed on 2026-11-18 (owner decision 2026-11-17).
-- No saved history: the session count resets when the page reloads. No account, no sync.
+- Round lengths (focus, short break, long break) and the focus count are kept in this browser's localStorage only. No account, no sync. "Clear count" sets the count back to zero.
 - Durations are fixed; they cannot be customised.
 
 ## Run

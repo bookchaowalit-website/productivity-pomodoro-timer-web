@@ -8,6 +8,28 @@ export const MODES: Record<Mode, { label: string; short: string; duration: numbe
 
 export const LONG_BREAK_EVERY = 4;
 
+/** Round lengths in seconds, one per mode. The person can change them; MODES holds the defaults. */
+export type Lengths = Record<Mode, number>;
+/** Whole minutes allowed for each mode in the settings. */
+export const MINUTE_LIMITS: Record<Mode, { min: number; max: number }> = {
+  work: { min: 1, max: 90 },
+  shortBreak: { min: 1, max: 30 },
+  longBreak: { min: 1, max: 60 },
+};
+export function defaultLengths(): Lengths {
+  return { work: MODES.work.duration, shortBreak: MODES.shortBreak.duration, longBreak: MODES.longBreak.duration };
+}
+/** A typed minute count as whole minutes within the mode's limits, or null when it is not a number. */
+export function clampMinutes(mode: Mode, value: number): number | null {
+  if (!Number.isFinite(value)) return null;
+  const { min, max } = MINUTE_LIMITS[mode];
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+/** The length of a round of `mode` (seconds) for this timer: its own setting, or the default. */
+export function lengthOf(timer: TimerState, mode: Mode = timer.mode): number {
+  return timer.lengths?.[mode] ?? MODES[mode].duration;
+}
+
 export function clock(seconds: number) {
   return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
@@ -16,13 +38,13 @@ export function clock(seconds: number) {
  * `cycleDone` is set only on the long break that the fourth focus block of a cycle opened, so
  * the marks show 4 of 4 during that break and not during a long break picked by hand.
  */
-export type TimerState = { mode: Mode; remaining: number; active: boolean; sessions: number; cycleDone?: true };
+export type TimerState = { mode: Mode; remaining: number; active: boolean; sessions: number; cycleDone?: true; lengths?: Lengths };
 export function initialTimer(): TimerState {
   return { mode: "work", remaining: MODES.work.duration, active: false, sessions: 0 };
 }
 export function chooseMode(state: TimerState, mode: Mode): TimerState {
   const { cycleDone, ...rest } = state;
-  const next: TimerState = { ...rest, mode, remaining: MODES[mode].duration, active: false };
+  const next: TimerState = { ...rest, mode, remaining: lengthOf(state, mode), active: false };
   // Resetting the long break a full cycle opened keeps it that break; any other pick drops the flag.
   if (cycleDone && mode === state.mode) next.cycleDone = true;
   return next;
@@ -35,8 +57,9 @@ export function tickTimer(state: TimerState): TimerState {
   if (state.remaining > 1) return { ...state, remaining: state.remaining - 1 };
   const sessions = state.sessions + (state.mode === "work" ? 1 : 0);
   const mode = state.mode === "work" ? (sessions % LONG_BREAK_EVERY === 0 ? "longBreak" : "shortBreak") : "work";
-  const next: TimerState = { mode, remaining: MODES[mode].duration, active: false, sessions };
+  const next: TimerState = { mode, remaining: lengthOf(state, mode), active: false, sessions };
   if (state.mode === "work" && mode === "longBreak") next.cycleDone = true;
+  if (state.lengths) next.lengths = state.lengths;
   return next;
 }
 
@@ -58,7 +81,7 @@ export type TimerView = { timer: TimerState; announcement: string; finished: Mod
  * Start and Pause are separate actions that match the label the person saw: a Pause that lands
  * after a tick already ended the round (a tab coming back into view) must not start the next one.
  */
-export type TimerAction = { type: "tick"; now: number } | { type: "start"; now: number } | { type: "pause"; now: number } | { type: "reset"; now: number } | { type: "choose"; mode: Mode; now: number } | { type: "restore"; timer: TimerState };
+export type TimerAction = { type: "tick"; now: number } | { type: "start"; now: number } | { type: "pause"; now: number } | { type: "reset"; now: number } | { type: "choose"; mode: Mode; now: number } | { type: "restore"; timer: TimerState } | { type: "lengths"; lengths: Lengths } | { type: "load"; lengths: Lengths; sessions: number } | { type: "clearCount" };
 
 export function initialView(): TimerView {
   return { timer: initialTimer(), announcement: "", finished: null, endsAt: null };
@@ -133,12 +156,47 @@ export function timerReducer(view: TimerView, action: TimerAction): TimerView {
       const picked = `${MODES[action.mode].label} selected, ${clock(timer.remaining)}.`;
       return { timer, endsAt: null, finished: null, announcement: fresh(current.announcement, lost ? `${picked} ${clearedLine(lost)}` : picked) };
     }
+    case "lengths":
+      return setLengths(view, action.lengths);
+    case "load":
+      return loadSaved(view, action.lengths, action.sessions);
+    case "clearCount": {
+      const timer: TimerState = { ...view.timer, sessions: 0 };
+      delete timer.cycleDone;
+      return { ...view, timer, announcement: fresh(view.announcement, "Focus count cleared.") };
+    }
     // Undo of a Reset or mode pick: the round comes back paused where it was.
     case "restore": {
-      const timer = { ...action.timer, active: false };
+      // The round comes back under the lengths set now, and never with more time left than its length.
+      const timer: TimerState = { ...action.timer, active: false };
+      if (view.timer.lengths) timer.lengths = view.timer.lengths;
+      timer.remaining = Math.min(timer.remaining, lengthOf(timer));
       return { timer, endsAt: null, finished: null, announcement: fresh(view.announcement, `${MODES[timer.mode].label} restored, ${clock(timer.remaining)} left, paused.`) };
     }
   }
+}
+
+/**
+ * New round lengths from the settings. A round that has not started takes the new length at once; a
+ * started (paused) round keeps its time left, cut to the new length; a running round finishes as it is.
+ */
+function setLengths(view: TimerView, lengths: Lengths): TimerView {
+  const { timer } = view;
+  const next: TimerState = { ...timer, lengths };
+  if (!timer.active) {
+    const ready = timer.remaining === lengthOf(timer);
+    next.remaining = ready ? lengthOf(next) : Math.min(timer.remaining, lengthOf(next));
+  }
+  return { ...view, timer: next };
+}
+
+/** Saved settings and count from this browser, applied once on load while the timer is still untouched. */
+function loadSaved(view: TimerView, lengths: Lengths, sessions: number): TimerView {
+  const { timer } = view;
+  if (timer.active || timer.sessions !== 0 || timer.remaining !== lengthOf(timer)) return view;
+  const next: TimerState = { ...timer, sessions, lengths };
+  next.remaining = lengthOf(next);
+  return { ...view, timer: next };
 }
 
 /** What the live region says when a started round is cleared: the round, the time left, and Undo. */
@@ -154,7 +212,7 @@ export function interruptedRound(view: TimerView, now: number): TimerState | nul
   if (timeIsUp(view, now)) return null;
   const { timer } = view;
   const remaining = timer.active && view.endsAt !== null ? secondsLeft(view.endsAt, now) : timer.remaining;
-  if (remaining >= MODES[timer.mode].duration) return null;
+  if (remaining >= lengthOf(timer)) return null;
   return { ...timer, active: false, remaining };
 }
 

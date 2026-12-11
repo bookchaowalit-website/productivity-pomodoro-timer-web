@@ -4,15 +4,72 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { AppFoot, AppTop } from "@/components/app-shell";
 import { askForNotifications, playChime, primeChime, showRoundEndNotice } from "@/lib/alert";
 import { SITE_TITLE, SOURCE_URL } from "@/lib/site";
-import { LONG_BREAK_EVERY, MODES, clock, createSleepAwareClock, cycleMarks, finishedLine, initialView, interruptedRound, roundEndNotice, tabTitle, timerReducer, type Mode, type TimerState } from "@/lib/timer";
+import { readSaved, writeSaved } from "@/lib/storage";
+import { LONG_BREAK_EVERY, MINUTE_LIMITS, MODES, clampMinutes, clock, createSleepAwareClock, cycleMarks, defaultLengths, finishedLine, initialView, interruptedRound, lengthOf, roundEndNotice, tabTitle, timerReducer, type Mode, type TimerState } from "@/lib/timer";
 
 const MODE_ORDER = Object.keys(MODES) as Mode[];
+
+/**
+ * A whole-minute field for one round length. While typing, the text may be empty or out of range; a valid
+ * number applies at once, and leaving the field puts it back within the limits (or back to the saved value).
+ */
+function MinutesField({ mode, minutes, disabled, onSet }: { mode: Mode; minutes: number; disabled: boolean; onSet: (minutes: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const { min, max } = MINUTE_LIMITS[mode];
+  const id = `minutes-${mode}`;
+  return (
+    <label className="as-field pt-length" htmlFor={id}>
+      {MODES[mode].label}
+      <span className="pt-length-input">
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          step={1}
+          disabled={disabled}
+          aria-describedby={`${id}-hint`}
+          value={text ?? String(minutes)}
+          onChange={(event) => {
+            const raw = event.currentTarget.value;
+            setText(raw);
+            const value = Number(raw);
+            if (raw !== "" && Number.isInteger(value) && value >= min && value <= max) onSet(value);
+          }}
+          onBlur={() => {
+            if (text === null) return;
+            const value = text === "" ? null : clampMinutes(mode, Number(text));
+            if (value !== null) onSet(value);
+            setText(null);
+          }}
+        />
+        <span aria-hidden="true">min</span>
+      </span>
+      <small id={`${id}-hint`} className="pt-length-hint">{min}–{max} minutes</small>
+    </label>
+  );
+}
 
 export default function Home() {
   const [view, dispatch] = useReducer(timerReducer, undefined, initialView);
   const { mode, remaining, active, sessions } = view.timer;
-  const duration = MODES[mode].duration;
-  // Sound is on by default and kept for this visit only, like the session count: the page saves no settings.
+  const duration = lengthOf(view.timer);
+  const lengths = view.timer.lengths ?? defaultLengths();
+  // Round lengths and the focus count are kept in this browser (lib/storage.ts), read once after mount so the
+  // server and client markup match. Nothing is written before that read, so a saved count is never overwritten.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    const saved = readSaved();
+    if (saved) dispatch({ type: "load", ...saved });
+    // Reading browser-only storage after mount is the intended use of this effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHydrated(true);
+  }, []);
+  useEffect(() => {
+    if (hydrated) writeSaved({ lengths, sessions });
+  }, [hydrated, lengths, sessions]);
+  // Sound is on by default and kept for this visit only (it is not saved).
   // The ref mirrors the toggle for the round-end effect, which must not run again when the toggle changes.
   const [soundOn, setSoundOn] = useState(true);
   const soundOnRef = useRef(true);
@@ -170,7 +227,7 @@ export default function Home() {
         <section className="pt-card" aria-label={`${MODES[mode].label} timer`}>
           {done ? <p className="pt-done">{done}</p> : null}
           <p className="pt-mode">
-            <strong>{MODES[mode].label}</strong> · {duration / 60} min · {active ? "running" : ready ? "ready" : "paused"}
+            <strong>{MODES[mode].label}</strong> · {Math.round(duration / 60)} min · {active ? "running" : ready ? "ready" : "paused"}
           </p>
           <p className="pt-clock" role="timer">{clock(remaining)}</p>
           <div
@@ -253,27 +310,47 @@ export default function Home() {
 
         <section className="pt-card pt-sessions" aria-labelledby="sessions-title">
           <h2 id="sessions-title">Session marks</h2>
+          {/* Plain dots, not buttons: they only show progress through the cycle. */}
           <ol className="pt-marks">
             {Array.from({ length: LONG_BREAK_EVERY }, (_, index) => (
               <li key={index} data-done={index < marks ? "true" : undefined}>
                 <span className="pt-dot" aria-hidden="true" />
-                <span>{index < marks ? "Done" : "Next"}</span>
+                <span className="as-sr">{index < marks ? "Done" : "Not yet"}</span>
               </li>
             ))}
           </ol>
           <p>
             {marks} of {LONG_BREAK_EVERY} focus blocks in this cycle · every fourth one opens a long break.
             <br />
-            <span className="pt-total">{sessions} focus {sessions === 1 ? "block" : "blocks"} completed in this visit.</span>
+            <span className="pt-total">{sessions} focus {sessions === 1 ? "block" : "blocks"} completed in this browser.</span>
           </p>
+          <button type="button" className="as-plain pt-clear" aria-disabled={sessions === 0 ? "true" : undefined} onClick={() => { if (sessions > 0) dispatch({ type: "clearCount" }); }}>Clear count</button>
+        </section>
+
+        <section className="pt-card pt-lengths" aria-labelledby="lengths-title">
+          <h2 id="lengths-title">Round lengths</h2>
+          {/* A running round keeps its length: the fields unlock when it is paused or done. */}
+          <fieldset className="pt-length-grid" disabled={active}>
+            <legend className="as-sr">Minutes for each kind of round</legend>
+            {MODE_ORDER.map((item) => (
+              <MinutesField
+                key={item}
+                mode={item}
+                minutes={Math.round(lengths[item] / 60)}
+                disabled={active}
+                onSet={(minutes) => dispatch({ type: "lengths", lengths: { ...lengths, [item]: minutes * 60 } })}
+              />
+            ))}
+          </fieldset>
+          <p>{active ? "Pause the timer to change these." : "A round that has started keeps the time it has left."}</p>
         </section>
 
         <p className="as-sr" role="status" aria-live="polite">{view.announcement}</p>
 
 
         <p className="as-note">
-          Runs in this tab only and saves nothing. When time is up you hear a chime, the tab title flashes, and a
-          notification shows if you allowed it.
+          Runs in this tab. Your round lengths and focus count are kept only in this browser, on this device. When
+          time is up you hear a chime, the tab title flashes, and a notification shows if you allowed it.
         </p>
       </main>
 
