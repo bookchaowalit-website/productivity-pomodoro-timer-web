@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Sofia_Sans_Extra_Condensed, Instrument_Sans } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 import { socialCard } from "../lib/social-card";
 
-// The font variable sits on <html>: the App shell tokens live on :root and read it from there.
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Font variables sit on <html>: the App shell tokens live on :root and read them from there.
+// Instrument Sans sets the page; Sofia Sans Extra Condensed (tall and narrow, with even-width digits) sets only the clock.
+const sans = Instrument_Sans({ variable: "--font-sans", subsets: ["latin"], display: "swap" });
+const clockFace = Sofia_Sans_Extra_Condensed({ variable: "--font-clock", weight: ["800"], subsets: ["latin"], display: "swap" });
 
 const SOCIAL_CARD = socialCard(String(SITE_URL));
 
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={geistSans.variable}>
+    <html lang="en" className={`${sans.variable} ${clockFace.variable}`}>
       <body>{children}</body>
     </html>
   );
