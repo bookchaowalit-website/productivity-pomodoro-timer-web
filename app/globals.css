@@ -10,12 +10,28 @@ html, body { margin: 0; background: var(--as-bg); }
 .pt-modes button { min-width: 0; font-size: 15px; }
 .pt-card { padding: 24px; border: 1px solid var(--as-line); border-radius: 18px; background: var(--as-surface); box-shadow: var(--as-shadow); }
 .pt-mode { margin: 0; color: var(--as-muted); font-size: 15px; text-align: center; }
-.pt-mode strong { color: var(--as-fg); font-weight: 600; }
-.pt-clock { margin: 4px 0 16px; font-size: clamp(72px, 22vw, 120px); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.03em; line-height: 1.05; text-align: center; }
-/* The fill (--as-accent) is the informative part: 4.6:1 on the track in light, 5.4:1 in dark. */
-/* The 1px --as-field-line edge (3.3:1+) shows the empty track at 0%, where the fill has nothing to show. */
-.pt-progress { height: 10px; overflow: hidden; border: 1px solid var(--as-field-line); border-radius: 980px; background: var(--as-selected); }
-.pt-progress span { display: block; height: 100%; border-radius: inherit; background: var(--as-accent); transition: width .3s linear; }
+.pt-mode strong { font-weight: 600; }
+/* Each kind of round has its own colour (ring, mode name, selected tab, card edge), always with its name in words:
+   Focus --as-red, Short break --as-green, Long break --as-accent. As text on --as-surface they are 6.6:1 / 6.4:1 /
+   5.7:1 (light) and 7.5:1 / 8.4:1 / 5.6:1 (dark); as the ring on its --as-selected track 5.4:1 / 5.2:1 / 4.6:1
+   (light) and 6.1:1 / 6.9:1 / 5.4:1 (dark). */
+.pt-app { --pt-focus: var(--as-red); --pt-tone: var(--pt-focus); }
+.pt-app[data-mode="shortBreak"] { --pt-tone: var(--as-green); }
+.pt-app[data-mode="longBreak"] { --pt-tone: var(--as-accent); }
+.pt-modes button[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--pt-tone), 0 1px 3px rgb(0 0 0 / 12%); }
+.pt-timer { border-top: 4px solid var(--pt-tone); }
+.pt-mode strong { color: var(--pt-tone); }
+/* The clock and the ring share one grid cell, so the time sits in the middle of the ring. */
+.pt-dial { display: grid; place-items: center; width: min(100%, 320px); aspect-ratio: 1; margin: 12px auto 0; }
+.pt-dial > * { grid-area: 1 / 1; }
+.pt-clock { position: relative; margin: 0; font-size: clamp(56px, 17vw, 80px); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.03em; line-height: 1.05; text-align: center; }
+.pt-progress { width: 100%; height: 100%; }
+/* Starts at 12 o'clock and fills clockwise. The thin --as-field-line edge (3.3:1+) shows the ring at 0%. */
+.pt-progress svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.pt-progress circle { fill: none; }
+.pt-ring-track { stroke: var(--as-selected); stroke-width: 6; }
+.pt-ring-edge { stroke: var(--as-field-line); stroke-width: .6; }
+.pt-ring-fill { stroke: var(--pt-tone); stroke-width: 6; stroke-dasharray: 100 100; transition: stroke-dashoffset .3s linear; }
 /* After a round ends: says what finished until the next button press (the tab title says it too). */
 .pt-done { margin: 0 0 8px; color: var(--as-green); font-size: 15px; font-weight: 600; text-align: center; }
 .pt-reset[aria-disabled="true"] { color: var(--as-muted); cursor: default; }
@@ -33,7 +49,7 @@ html, body { margin: 0; background: var(--as-bg); }
 .pt-marks li { display: flex; }
 /* Ring uses --as-muted (5.1:1 on white, 6.9:1 dark) so an open slot stays visible at 3:1+. */
 .pt-dot { width: 16px; height: 16px; flex: none; border: 2px solid var(--as-muted); border-radius: 50%; }
-.pt-marks li[data-done] .pt-dot { border-color: var(--as-accent); background: var(--as-accent); }
+.pt-marks li[data-done] .pt-dot { border-color: var(--pt-focus); background: var(--pt-focus); }
 .pt-clear { margin-top: 8px; }
 .pt-clear[aria-disabled="true"] { color: var(--as-muted); cursor: default; }
 .pt-clear[aria-disabled="true"]:hover { background: transparent; }
@@ -48,18 +64,20 @@ html, body { margin: 0; background: var(--as-bg); }
 @media (max-width: 760px) {
   .pt-body { gap: 12px; padding-top: 16px; }
   .pt-card { padding: 20px 16px; }
-  .pt-clock { margin-bottom: 12px; }
 }
 @media (max-width: 360px) {
   .pt-modes button { padding: 0 6px; font-size: 14px; }
   .pt-length-grid { grid-template-columns: minmax(0, 1fr); }
 }
-/* Forced colors flatten both backgrounds to Canvas: outline the track and keep the fill in Highlight. */
+/* Forced colors: the ring keeps a CanvasText edge on a Canvas track and the fill in Highlight. */
 @media (forced-colors: active) {
-  .pt-progress { border: 1px solid CanvasText; background: Canvas; }
-  .pt-progress span { forced-color-adjust: none; background: Highlight; }
+  .pt-progress svg { forced-color-adjust: none; }
+  .pt-ring-track { stroke: Canvas; }
+  .pt-ring-edge { stroke: CanvasText; }
+  .pt-ring-fill { stroke: Highlight; }
+  .pt-timer { border-top-color: CanvasText; }
 }
-@media (prefers-reduced-motion: reduce) { .pt-progress span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pt-ring-fill { transition: none; } }
 
 /* The footer lines up with the 640px column instead of the 1120px shell width. */
 .pt-app > .as-foot { width: min(640px, 100%); }

@@ -98,7 +98,15 @@ describe("start, pause, reset", () => {
     seconds(148); // 2 seconds left
     expect(Number(bar().getAttribute("aria-valuenow"))).toBeLessThan(100);
     expect(bar().getAttribute("aria-valuetext")).toBe("99% done, 00:02 left of 05:00");
-    expect(bar().querySelector("span")!.style.width).not.toBe("100%");
+    expect(Number(bar().querySelector<SVGCircleElement>(".pt-ring-fill")!.style.strokeDashoffset)).toBeGreaterThan(0);
+  });
+
+  it("colours the page by the kind of round", () => {
+    expect($(".pt-app").getAttribute("data-mode")).toBe("work");
+    press(button("Short break"));
+    expect($(".pt-app").getAttribute("data-mode")).toBe("shortBreak");
+    press(button("Long break"));
+    expect($(".pt-app").getAttribute("data-mode")).toBe("longBreak");
   });
 });
 

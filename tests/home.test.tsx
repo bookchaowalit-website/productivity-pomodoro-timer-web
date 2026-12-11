@@ -21,11 +21,25 @@ describe("home page (server render)", () => {
     expect(html).not.toMatch(/FOCUS \/ FOLD|NO ALERTS|crease/i);
   });
 
-  it("keeps the progress bar visible in forced colors", () => {
+  it("draws the progress as a ring around the clock, visible in forced colors and still with reduced motion", () => {
+    expect(html).toMatch(/class="pt-dial"><p class="pt-clock" role="timer">25:00<\/p><div class="pt-progress" role="progressbar"/);
+    expect(html).toContain('class="pt-ring-edge"');
+    expect(html).not.toContain('class="pt-ring-fill"'); // nothing to fill before the round starts
     const css = readFileSync("app/globals.css", "utf8");
     const block = css.slice(css.indexOf("@media (forced-colors: active)"));
-    expect(block).toMatch(/\.pt-progress \{[^}]*border: 1px solid CanvasText/);
-    expect(block).toMatch(/\.pt-progress span \{[^}]*forced-color-adjust: none;[^}]*background: Highlight/);
+    expect(block).toMatch(/\.pt-progress svg \{ forced-color-adjust: none; \}/);
+    expect(block).toMatch(/\.pt-ring-edge \{ stroke: CanvasText; \}/);
+    expect(block).toMatch(/\.pt-ring-fill \{ stroke: Highlight; \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.pt-ring-fill \{ transition: none; \} \}/);
+  });
+
+  it("gives focus and each break its own colour", () => {
+    expect(html).toContain('class="as pt-app" data-mode="work"');
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toMatch(/\.pt-app \{ --pt-focus: var\(--as-red\); --pt-tone: var\(--pt-focus\); \}/);
+    expect(css).toMatch(/\.pt-app\[data-mode="shortBreak"\] \{ --pt-tone: var\(--as-green\); \}/);
+    expect(css).toMatch(/\.pt-app\[data-mode="longBreak"\] \{ --pt-tone: var\(--as-accent\); \}/);
+    expect(css).toMatch(/\.pt-ring-fill \{ stroke: var\(--pt-tone\)/);
   });
 
   it("keeps the forced-colors focus ring distinct from the selected-mode marker", () => {
