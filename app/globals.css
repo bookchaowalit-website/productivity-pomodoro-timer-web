@@ -65,8 +65,12 @@ html, body { margin: 0; background: var(--as-bg); }
   .pt-body { gap: 12px; padding-top: 16px; }
   .pt-card { padding: 20px 16px; }
 }
+/* Phones: tighter tab padding keeps "Short break" on one line (bold when selected) from 320px up. */
+@media (max-width: 420px) {
+  .pt-modes button { padding: 0 6px; }
+}
 @media (max-width: 360px) {
-  .pt-modes button { padding: 0 6px; font-size: 14px; }
+  .pt-modes button { padding: 0 4px; font-size: 14px; }
   .pt-length-grid { grid-template-columns: minmax(0, 1fr); }
 }
 /* Forced colors: the ring keeps a CanvasText edge on a Canvas track and the fill in Highlight. */
