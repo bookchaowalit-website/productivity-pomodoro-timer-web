@@ -33,6 +33,12 @@ describe("home page (server render)", () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.pt-ring-fill \{ transition: none; \} \}/);
   });
 
+  it("keeps the mode tabs on one line on a phone", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toMatch(/@media \(max-width: 420px\) \{\s*\.pt-modes button \{ padding: 0 6px; \}/);
+    expect(css).toMatch(/@media \(max-width: 360px\) \{\s*\.pt-modes button \{ padding: 0 4px; font-size: 14px; \}/);
+  });
+
   it("gives focus and each break its own colour", () => {
     expect(html).toContain('class="as pt-app" data-mode="work"');
     const css = readFileSync("app/globals.css", "utf8");
