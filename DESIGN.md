@@ -16,19 +16,6 @@ the reminders, habits and goals apps. The old "Focus Fold" paper, vermilion and 
 **In one line:** the room takes the colour of the round: a tall condensed clock face on a page washed in the current
 mode's colour (Focus red, Short break green, Long break blue), so a glance across the room says which round is on.
 
-## Round 2 (2026-12-11): a kitchen-timer dial, header and footer of its own
-
-- Both themes are intended and follow the system setting (`prefers-color-scheme`); round 1's 1440 shot was light and
-  its 375 shot dark. All three modes were checked in both: Focus red, Short break green, Long break blue.
-- The decorative glow behind the dial is gone. The **minute scale** of a wind-up timer carries the identity, always in
-  the mode colour: a 60-tick bezel around the clock ring (long ticks every 5 minutes), a ruler under the header, a
-  ruler on the top edge of the two lower cards (now tinted 4% with the mode instead of plain white), and a ruler over
-  the footer. Ticks are decoration only (CSS gradients, hidden in forced colours).
-- **Header:** a tomato mark (a round in the mode colour with a green calyx), the condensed brand, the hub link as an
-  outlined knob with `--as-fg` text.
-- **Footer:** the timer's base: a band of the mode colour 16% into the page, links centred in the clock face, upper
-  case, `--as-fg` (12:1 or more on every band in both themes).
-
 ## Colors
 
 All colours are `--as-*` tokens on `:root` in `app/app-shell.css`, redefined for dark mode under

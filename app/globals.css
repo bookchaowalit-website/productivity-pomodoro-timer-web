@@ -104,7 +104,7 @@ html:has(.as-toast) { scroll-padding-bottom: 96px; }
    more; field edges 3.1:1 or more). Dark: 14% of the tone on black (muted 6.0:1, links 5.3:1 or more).
    The Start button takes the tone too: white on it 5.6-6.5:1 (light), black on it 7.0-10.4:1 (dark). */
 .pt-app { --as-bg: color-mix(in srgb, var(--pt-tone) 10%, #ffffff); --as-muted: #5f5f64; --pt-on-tone: #ffffff;
-  background: var(--as-bg); }
+  background: radial-gradient(ellipse min(90vw, 760px) 520px at 50% 300px, color-mix(in srgb, var(--pt-tone) 22%, var(--as-bg)), transparent 72%) no-repeat, var(--as-bg); }
 @media (prefers-color-scheme: dark) {
   .pt-app { --as-bg: color-mix(in srgb, var(--pt-tone) 14%, #000000); --as-muted: #a1a1a6; --pt-on-tone: #000000; }
 }
@@ -117,48 +117,4 @@ html:has(.as-toast) { scroll-padding-bottom: 96px; }
 @media (forced-colors: active) {
   .pt-app { background: Canvas; }
   .pt-app .pt-start { border: 1px solid ButtonText; }
-}
-
-
-/*
- * Kitchen-timer dial (2026-12-11, round 2). The decorative glow is gone; the minute scale of a wind-up timer
- * carries the identity instead, always in the round's colour:
- * - the clock ring wears a 60-tick bezel (long ticks every 5 minutes), drawn outside the ring;
- * - the header sits on a minute ruler, with a tomato mark (round in the mode colour, a green calyx on top) and the
- *   hub link as an outlined knob;
- * - the two lower cards are tinted with the mode (4%) and carry the ruler on their top edge instead of a plain
- *   white card;
- * - the footer is the timer's base: a band of the mode colour (16% into the page) under a ruler, links in the
- *   clock face. Links use --as-fg (12:1 or more on every band, both themes). Ticks are decoration only.
- */
-.pt-app { --pt-rule: color-mix(in srgb, var(--pt-tone) 70%, transparent);
-  --pt-ruler: repeating-linear-gradient(90deg, var(--pt-tone) 0 2px, transparent 2px 40px) 0 0 / 100% 12px no-repeat,
-              repeating-linear-gradient(90deg, var(--pt-rule) 0 1px, transparent 1px 8px) 0 0 / 100% 6px no-repeat; }
-.pt-dial { position: relative; }
-.pt-dial::before, .pt-dial::after { content: ""; grid-area: 1 / 1; width: calc(100% + 28px); aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
-.pt-dial::before { background: repeating-conic-gradient(from -.6deg, color-mix(in srgb, var(--pt-tone) 55%, var(--as-muted)) 0 1.2deg, transparent 1.2deg 6deg);
-  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 7px)); mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 7px)); }
-.pt-dial::after { background: repeating-conic-gradient(from -1.2deg, var(--pt-tone) 0 2.4deg, transparent 2.4deg 30deg);
-  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 12px), #000 calc(100% - 12px)); mask: radial-gradient(closest-side, transparent calc(100% - 12px), #000 calc(100% - 12px)); }
-.pt-timer { border-top-width: 8px; }
-
-.pt-app .as-top { min-height: 60px; border-bottom: 0; padding-bottom: 6px;
-  background: repeating-linear-gradient(90deg, var(--pt-tone) 0 2px, transparent 2px 40px) 0 100% / 100% 12px no-repeat,
-              repeating-linear-gradient(90deg, var(--pt-rule) 0 1px, transparent 1px 8px) 0 100% / 100% 6px no-repeat,
-              color-mix(in srgb, var(--as-bg) 92%, transparent); }
-.pt-app .as-brand { display: flex; align-items: center; gap: 10px; }
-.pt-app .as-brand::before { content: ""; flex: none; width: 28px; height: 28px; border-radius: 50%;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M14 2l2.2 4.4 4.8-.9-2.9 3.9 3.9 1.6-5 .9L14 15l-3-3.1-5-.9 3.9-1.6L7 5.5l4.8.9z' fill='%23176b33'/%3E%3Crect x='13' y='0' width='2' height='4' rx='1' fill='%23176b33'/%3E%3C/svg%3E") center / 100% no-repeat, var(--pt-tone); }
-.pt-app .as-top nav a { padding: 0 16px; border: 2px solid var(--pt-tone); color: var(--as-fg); font-weight: 600; }
-.pt-app .as-top nav a:hover { background: color-mix(in srgb, var(--pt-tone) 12%, transparent); }
-
-.pt-sessions, .pt-lengths { padding-top: 32px; background: var(--pt-ruler), color-mix(in srgb, var(--pt-tone) 4%, var(--as-surface)); background-origin: border-box; }
-
-.pt-app > .as-foot { width: 100%; justify-content: center; gap: 4px 28px; margin: 24px 0 0; padding: 28px 16px 32px; border-top: 0;
-  background: var(--pt-ruler), color-mix(in srgb, var(--pt-tone) 16%, var(--as-bg)); }
-.pt-app > .as-foot a { color: var(--as-fg); font-family: var(--font-clock), var(--as-font); font-size: 20px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-@media (max-width: 420px) { .pt-app > .as-foot { gap: 0 14px; } .pt-app > .as-foot a { font-size: 17px; letter-spacing: .03em; } }
-@media (forced-colors: active) {
-  .pt-dial::before, .pt-dial::after, .pt-app .as-brand::before { display: none; }
-  .pt-app .as-top, .pt-sessions, .pt-lengths, .pt-app > .as-foot { background: Canvas; }
 }
