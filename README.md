@@ -3,7 +3,7 @@
 A client-side Pomodoro focus clock: Focus (25 min), Short break (5 min) and Long break (15 min), with start/pause/reset
 and an in-memory count of completed focus sessions. Every fourth completed focus opens a long break.
 
-The page uses the shared App shell look (Geist Sans, light and dark from the system setting); see `APP-SHELL.md` and
+The page uses the shared App shell look (Instrument Sans with a Sofia Sans Extra Condensed clock, washed in the colour of the current round, light and dark from the system setting); see `APP-SHELL.md` and
 `DESIGN.md`. While the clock runs, the tab title shows the time left; after a round it reads "Time is up" and flashes
 until the tab is focused again. A round end also plays a short chime (Web Audio, generated in the page, switchable) and,
 once the person allows it after pressing Start, shows a browser notification (`lib/alert.ts`).
