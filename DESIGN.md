@@ -11,6 +11,11 @@ Since 2026-11-18 the timer uses the shared App shell (see `APP-SHELL.md`): the c
 the reminders, habits and goals apps. The old "Focus Fold" paper, vermilion and stamp look is gone; the
 2026-11-11 UX review found its contrast, tiny mono labels and phone layout below the floor.
 
+## Identity (2026-12-11)
+
+**In one line:** the room takes the colour of the round: a tall condensed clock face on a page washed in the current
+mode's colour (Focus red, Short break green, Long break blue), so a glance across the room says which round is on.
+
 ## Colors
 
 All colours are `--as-*` tokens on `:root` in `app/app-shell.css`, redefined for dark mode under
@@ -21,10 +26,18 @@ All colours are `--as-*` tokens on `:root` in `app/app-shell.css`, redefined for
 - Each kind of round has its own colour, set by `data-mode` on the page: Focus `--as-red`, Short break `--as-green`,
   Long break `--as-accent`. It colours the progress ring, the mode name, the selected mode tab and the timer card's top
   edge (text 5.6:1 or more, ring 4.6:1 or more against its track, both themes). Done session marks use the Focus colour.
+- **Mode wash (signature):** `.pt-app` redefines `--as-bg` as the mode colour mixed into white (10%, light) or black
+  (14%, dark), with a stronger glow (22%) behind the dial where no text sits; the page changes with the mode. In light
+  mode page text uses a darker muted grey `#5f5f64` (5.4:1 or more on every wash); links `--as-accent` 4.7:1 or more;
+  field edges 3.1:1 or more. Dark: muted 6.0:1, links 5.3:1 or more.
+- **Start button** takes the mode colour: white text on it 5.6–6.5:1 (light), black text 7.0–10.4:1 (dark). The chime
+  checkbox uses the mode colour too.
+- Cards are flat (no hairline border, no shadow, 24px corners); the timer card keeps a 6px top edge in the mode colour.
 
 ## Typography
 
-Geist Sans (like the sibling App shell apps), loaded as a font file through `next/font` and set on `<html>`. The clock uses tabular numerals so the digits do
+Instrument Sans for the page and Sofia Sans Extra Condensed (800, a tall, narrow display face with even-width digits) for the clock, the brand and the
+card headings, both through `next/font` with the variables on `<html>`. The clock uses tabular numerals so the digits do
 not jump. No text is smaller than 12px.
 
 ## Layout
