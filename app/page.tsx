@@ -59,6 +59,8 @@ export default function Home() {
   // Round lengths and the focus count are kept in this browser (lib/storage.ts), read once after mount so the
   // server and client markup match. Nothing is written before that read, so a saved count is never overwritten.
   const [hydrated, setHydrated] = useState(false);
+  // True while the browser would not keep the round lengths and the focus count (storage full or blocked).
+  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
     const saved = readSaved();
     if (saved) dispatch({ type: "load", ...saved });
@@ -67,7 +69,9 @@ export default function Home() {
     setHydrated(true);
   }, []);
   useEffect(() => {
-    if (hydrated) writeSaved({ lengths, sessions });
+    // Reporting a browser-only write result is the intended use of this effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (hydrated) setSaveFailed(!writeSaved({ lengths, sessions }));
   }, [hydrated, lengths, sessions]);
   // Sound is on by default and kept for this visit only (it is not saved).
   // The ref mirrors the toggle for the round-end effect, which must not run again when the toggle changes.
@@ -352,6 +356,12 @@ export default function Home() {
           </fieldset>
           <p>{active ? "Pause the timer to change these." : "A round that has started keeps the time it has left."}</p>
         </section>
+
+        {saveFailed ? (
+          <p className="as-notice" role="alert">
+            Could not save: this browser’s storage is full or blocked. The timer works, but your round lengths and focus count will be lost when you close this page.
+          </p>
+        ) : null}
 
         <p className="as-sr" role="status" aria-live="polite">{view.announcement}</p>
 

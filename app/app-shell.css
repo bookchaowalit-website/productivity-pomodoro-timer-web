@@ -191,3 +191,7 @@
 
 /* The top bar is sticky: keep skip-link targets and keyboard-focused controls clear of it when the page scrolls to them. */
 html { scroll-padding-top: 64px; scroll-padding-bottom: 16px; }
+.as-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; padding: 8px 8px 8px 16px; border: 1px solid var(--as-amber); border-radius: 14px; background: var(--as-amber-bg); color: var(--as-fg); font-size: 15px; }
+.as-notice p { margin: 0; overflow-wrap: anywhere; }
+/* --as-accent on the amber tint is 4.43:1 in dark mode (3.7:1 on hover); --as-fg keeps 4.5:1+ in both states. */
+.as-notice .as-plain { flex: none; color: var(--as-fg); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

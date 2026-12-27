@@ -45,10 +45,12 @@ export function readSaved(): Saved | null {
   }
 }
 
-export function writeSaved(saved: Saved): void {
+/** True when the browser kept it; false when storage is full or blocked (the timer keeps working in memory). */
+export function writeSaved(saved: Saved): boolean {
   try {
     window.localStorage.setItem(STORAGE_KEY, serializeSaved(saved));
+    return true;
   } catch {
-    // Storage full or blocked: keep working in memory.
+    return false;
   }
 }
