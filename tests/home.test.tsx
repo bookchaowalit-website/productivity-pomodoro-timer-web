@@ -17,8 +17,10 @@ describe("home page (server render)", () => {
     expect(readFileSync("scripts/deploy-smoke.sh", "utf8")).toContain(`HOME_MARKER='role="timer"'`);
     expect(readFileSync("app/app-shell.css", "utf8")).toMatch(/aria-pressed="true"\] \{[^}]*inset 0 -3px 0 var\(--as-accent\)/);
     expect(readFileSync("app/app-shell.css", "utf8")).toMatch(/@media \(forced-colors: active\) \{\s*\.as-segmented button\[aria-pressed="true"\] \{ border-bottom: 3px solid Highlight;/);
-    expect(readFileSync("app/layout.tsx", "utf8")).toContain('Instrument_Sans({ variable: "--font-sans"');
-    expect(readFileSync("app/layout.tsx", "utf8")).toContain('Sofia_Sans_Extra_Condensed({ variable: "--font-clock"');
+    expect(readFileSync("app/fonts.css", "utf8")).toContain('--font-sans: "Instrument Sans"');
+    expect(readFileSync("app/fonts.css", "utf8")).toContain('--font-clock: "Sofia Sans Extra Condensed"');
+    expect(readFileSync("app/fonts.ts", "utf8")).toContain('import "./fonts.css"');
+    expect(readFileSync("app/layout.tsx", "utf8")).toContain("className={`${sans.variable} ${clockFace.variable}`}");
     expect(html).not.toMatch(/FOCUS \/ FOLD|NO ALERTS|crease/i);
   });
 
@@ -87,7 +89,6 @@ describe("home page (server render)", () => {
 
 describe("site metadata", () => {
   it("uses the app's own subdomain", () => {
-    // app/layout.tsx uses next/font, which only loads under the Next compiler, so read its source.
     expect(SITE_URL).toBe("https://pomodoro-timer.bookchaowalit.com");
     const layout = readFileSync("app/layout.tsx", "utf8");
     expect(layout).toContain("metadataBase: new URL(SITE_URL)");
