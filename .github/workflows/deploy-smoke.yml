@@ -10,8 +10,14 @@ on:
 permissions:
   contents: read
 
+# Only a newer production check replaces a waiting one. Every other status (a preview of a pull request, a
+# deployment that is still pending) gets a group of its own, so it cannot cancel the check of the live site.
 concurrency:
-  group: deploy-smoke
+  group: >-
+    deploy-smoke-${{ (github.event_name == 'workflow_dispatch' ||
+    (github.event.deployment_status.state == 'success' &&
+    github.event.deployment.environment == 'Production'))
+    && 'production' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
