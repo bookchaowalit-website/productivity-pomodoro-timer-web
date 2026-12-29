@@ -37,7 +37,7 @@ All colours are `--as-*` tokens on `:root` in `app/app-shell.css`, redefined for
 ## Typography
 
 Instrument Sans for the page and Sofia Sans Extra Condensed (800, a tall, narrow display face with even-width digits) for the clock, the brand and the
-card headings, both through `next/font` with the variables on `<html>`. The clock uses tabular numerals so the digits do
+card headings, both through `app/fonts.ts` with the variables on `<html>`. The clock uses tabular numerals so the digits do
 not jump. No text is smaller than 12px.
 
 ## Layout
