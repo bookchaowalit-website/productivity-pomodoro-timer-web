@@ -19,6 +19,8 @@ describe("home page (server render)", () => {
     expect(readFileSync("app/app-shell.css", "utf8")).toMatch(/@media \(forced-colors: active\) \{\s*\.as-segmented button\[aria-pressed="true"\] \{ border-bottom: 3px solid Highlight;/);
     expect(readFileSync("app/fonts.css", "utf8")).toContain('--font-sans: "Instrument Sans"');
     expect(readFileSync("app/fonts.css", "utf8")).toContain('--font-clock: "Sofia Sans Extra Condensed"');
+    expect(readFileSync("app/fonts.ts", "utf8")).toContain('import "./fonts.css"');
+    expect(readFileSync("app/layout.tsx", "utf8")).toContain("className={`${sans.variable} ${clockFace.variable}`}");
     expect(html).not.toMatch(/FOCUS \/ FOLD|NO ALERTS|crease/i);
   });
 
