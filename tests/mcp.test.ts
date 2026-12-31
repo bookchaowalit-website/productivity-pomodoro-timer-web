@@ -48,3 +48,9 @@ test("unknown tools, unknown methods and malformed requests get JSON-RPC errors"
 test("notifications (no id) get no reply", () => {
   assert.equal(handleRpc({ jsonrpc: "2.0", method: "notifications/initialized" }), null);
 });
+
+test("a request without an id gets no reply, whatever its method", () => {
+  for (const method of ["ping", "initialize", "tools/list", "tools/call"]) {
+    assert.equal(handleRpc({ jsonrpc: "2.0", method }), null, method);
+  }
+});
